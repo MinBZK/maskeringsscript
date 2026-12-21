@@ -496,6 +496,70 @@ def _load_whitelist_excel(file_path: str, sheet_name: str) -> pd.DataFrame:
     
     return whitelist_df
 
+
+def _strong_whitelist_hit(entity_text: str, items: Iterable[str], protect_names: bool = False) -> bool:
+    """Tell whether a strong whitelist term keeps a detected entity unmasked.
+
+    A term counts when it occurs anywhere in the entity, also inside a longer word:
+    "adres" in "mailadres", "man" in "buurman". For a name that is too wide, because
+    "man" also occurs in "Herman" and "oma" in "Thomas". With *protect_names*, an
+    occurrence inside a longer word therefore only counts when that word is written
+    in lower case. A term that stands as a whole word always counts.
+
+    A term that ends with "*" is a stem: it also counts at the start of a capitalised
+    word. "Medewerk*" keeps the speaker label "Medewerker" unmasked.
+
+    Parameters
+    ----------
+    entity_text : str
+        The detected entity as written in the text.
+    items : Iterable[str]
+        The strong whitelist terms, in any case.
+    protect_names : bool
+        True for an entity that was detected as a name.
+
+    Returns
+    -------
+    bool
+        True when the entity must stay unmasked.
+
+    Examples
+    --------
+    >>> _strong_whitelist_hit("Mijn buurman", ["man"], protect_names=True)
+    True
+    >>> _strong_whitelist_hit("Herman Bakker", ["man"], protect_names=True)
+    False
+    >>> _strong_whitelist_hit("de man van mevrouw", ["man"], protect_names=True)
+    True
+    >>> _strong_whitelist_hit("Medewerker", ["medewerk*"], protect_names=True)
+    True
+    >>> _strong_whitelist_hit("Lijsterstraat", ["straat"])
+    True
+    """
+    lowered = entity_text.lower()
+    # Positions in the lower-cased text only point at the same letters when lowering
+    # did not change the length; otherwise keep the plain substring behaviour.
+    protect_names = protect_names and len(lowered) == len(entity_text)
+    for item in items:
+        is_stem = item.endswith("*")
+        term = item.rstrip("*").lower()
+        start = lowered.find(term) if term else -1
+        while start != -1:
+            if not protect_names:
+                return True
+            end = start + len(term)
+            word_start, word_end = start, end
+            while word_start > 0 and re.match(r"\w", entity_text[word_start - 1]):
+                word_start -= 1
+            while word_end < len(entity_text) and re.match(r"\w", entity_text[word_end]):
+                word_end += 1
+            word = entity_text[word_start:word_end]
+            whole_word = (word_start, word_end) == (start, end)
+            if whole_word or word == word.lower() or (is_stem and word_start == start):
+                return True
+            start = lowered.find(term, start + 1)
+    return False
+
 class RegexAnonymizer:
     """
     Callable object that replaces occurrences of fixed-pattern PII tokens with
@@ -1180,8 +1244,10 @@ class NERAnonymizer:
                 # If so, do not mask it
                 continue
 
-            # Then check if the detected entity contains any of the strong whitelist items (ignore case)
-            if any(re.search(re.escape(item.lower()), entity['text'].lower()) for item in self.STRONG_NER_WHITELIST):
+            # Then check if the detected entity contains any of the strong whitelist items (ignore case).
+            # For a name, a term inside a capitalised word does not count: "man" is in "Herman".
+            is_name = self.label_mapping.get(entity['label'], entity['label']) == "Name"
+            if _strong_whitelist_hit(entity['text'], self.STRONG_NER_WHITELIST, protect_names=is_name):
                 # If so, do not mask it
                 continue
 

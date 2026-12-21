@@ -281,6 +281,8 @@ Checks if any whitelisted term appears within the detected entity (case-insensit
 
 **Example**: "Mijn jongere zus" is not masked because it contains "zus" (sister).
 
+For an entity detected as a name there is one exception: a term inside a longer, capitalised word does not count. "Mijn buurman" stays unmasked because of "man", but "Herman Bakker" is masked: the letters of "man" are in "Herman", yet that is a name. A term that stands as a whole word always counts. End a term with `*` to mark it as a stem that also counts at the start of a capitalised word: `Medewerk*` keeps the speaker label "Medewerker" unmasked.
+
 ### Editing Whitelists
 
 Whitelists are now managed through the `Whitelist Basic.xlsx` Excel file, making it easy to add or remove entries without modifying the script code:
@@ -865,6 +867,8 @@ Controleert of een van de whitelist-termen voorkomt binnen de gedetecteerde enti
 - Adresgerelateerde termen: "Adres", "Address", "Woning", enzovoort (NER is geneigd 'adresboek' voor een adres aan te zien)
 
 **Voorbeeld**: "Mijn jongere zus" wordt niet gemaskeerd, omdat het "zus" bevat.
+
+Voor een entiteit die als naam is herkend geldt één uitzondering: een term binnen een langer woord met een hoofdletter telt niet. "Mijn buurman" blijft ongemaskeerd door "man", maar "Herman Bakker" wordt gemaskeerd: de letters van "man" staan in "Herman", maar dat is een naam. Een term die als heel woord in de entiteit staat, telt altijd. Laat een term eindigen op `*` om hem als woordstam te markeren die ook aan het begin van een woord met een hoofdletter telt: `Medewerk*` houdt het sprekerlabel "Medewerker" ongemaskeerd.
 
 ### Whitelists bewerken
 
