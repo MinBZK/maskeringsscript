@@ -13,6 +13,25 @@ repo-URL, hygiëne) en **consolidatie + scoring-guard** op 2026-06-26. De item-c
 
 ## [Onuitgebracht]
 
+### Opgelost
+
+- De strong whitelist van de NER-stap zoekt een term als letterreeks in de gevonden
+  entiteit. Daardoor bleef een naam ongemaskeerd als er toevallig een whitelist-term
+  in zat: "Herman" en "Noordman" door "Man", "Heerema" door "Heer", "Thomas" door "Oma".
+  Voor een entiteit die als naam is herkend telt een term binnen een langer woord nu
+  alleen nog als dat woord in kleine letters is geschreven. "Mijn buurman" en
+  "achternaam" blijven dus ongemaskeerd. Adressen en organisaties zijn ongewijzigd
+  (issue #23).
+
+### Gewijzigd
+
+- Een vermelding in de kolom "Strong" die eindigt op `*` is een woordstam en telt ook
+  aan het begin van een woord met een hoofdletter. In `Whitelist Basic.xlsx` is
+  `Medewerk` daarom `Medewerk*` geworden, zodat het sprekerlabel "Medewerker" in
+  gespreksverslagen ongemaskeerd blijft. Verder is de whitelist ongewijzigd.
+- README (EN/NL): de uitzondering voor namen en de `*` zijn bij de strong whitelist
+  beschreven.
+
 ### Documentatie
 
 - README (EN/NL), naar aanleiding van PR #17: namenlijsten als voorbeelden beschreven,
